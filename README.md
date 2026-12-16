@@ -24,9 +24,21 @@ Existing tools cover parts of this, but as of the date above we found none that 
 
 The novel combination is: **cheap kit-built volumetric display + live, fast-polled DAW EQ data + pre/post-EQ layering + mid/side spatial mapping + a coloured overlap / mix-placement helper.**
 
+## Update: 16 December 2026, software features
+
+The first software for Duck's Fizz is being built in this repository. Features added to the concept on this date:
+
+6. **Per-track Cubase colours.** A small tap plugin ("Duck's Fizz Tap") goes in the last insert slot of each track, so it measures the sound after all of that track's inserts. It reads the track's name and its exact colour from Cubase (preset or custom), and each track's spectrum line is drawn in that colour.
+7. **Stereo Out mastering meter.** The same plugin, set to "Stereo Out", goes in the last insert slot of the Stereo Out. It shows loudness (momentary, short-term and integrated LUFS, ITU-R BS.1770 / EBU R128), 4x oversampled true peak, left/right balance, phase correlation, side-to-mid ratio and a bass-mono check below 120 Hz, against common mastering targets.
+8. **Pencil-sharp lines with a short peak hold.** 4096-point FFTs at 90 frames per second, folded into 240 log-spaced bands that keep the loudest bin in each band, so narrow peaks stay sharp. A brief peak hold marks recent maxima.
+9. **Frequency grid.** Labelled log-frequency grid (20 Hz to 20 kHz) and level grid, placed so the labels never cover the lines.
+10. **VR overlay.** A SteamVR overlay draws each track as its own layer stacked in depth, on top of any VR app, including when the headset streams from the PC through Virtual Desktop (Meta Quest and Pico).
+
+Per-instrument colour comes from one tap per track rather than from AI stem separation, which is too slow and blurry for live, sharp lines. Separation of a finished mix may be added later as an optional extra.
+
 ## Status
 
-Concept stage. Hardware design, plugin and protocol to follow in this repository.
+Software in progress: see `plugin/` (VST3 tap) and `overlay/` (SteamVR overlay). Setup steps are in `docs/setup.md`. Hardware design to follow.
 
 ## Licence
 

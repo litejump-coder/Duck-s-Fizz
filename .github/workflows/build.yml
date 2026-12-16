@@ -1,0 +1,29 @@
+name: Build Windows downloads
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  plugin:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S plugin -B build -G "Visual Studio 17 2022" -A x64 -DDFZ_BUILD_TESTS=ON
+
+      - name: Build plugin and self-check
+        run: cmake --build build --config Release --target DucksFizzTap_VST3 DucksFizzTests
+
+      - name: Run self-check
+        shell: bash
+        run: ./build/DucksFizzTests_artefacts/Release/DucksFizzTests.exe
+
+      - name: Upload VST3
+        uses: actions/upload-artifact@v4
+        with:
+          name: DucksFizzTap-VST3-Windows
+          path: build/DucksFizzTap_artefacts/Release/VST3/
