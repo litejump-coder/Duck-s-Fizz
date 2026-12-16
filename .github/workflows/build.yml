@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Configure
-        run: cmake -S plugin -B build -G "Visual Studio 17 2022" -A x64 -DDFZ_BUILD_TESTS=ON
+        run: cmake -S plugin -B build -A x64 -DDFZ_BUILD_TESTS=ON
 
       - name: Build plugin and self-check
         run: cmake --build build --config Release --target DucksFizzTap_VST3 DucksFizzTests
