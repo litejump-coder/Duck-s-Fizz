@@ -8,13 +8,13 @@ namespace
         0xffffd54f, 0xff4db6ac, 0xfff06292, 0xff9575cd,
     };
 
-    constexpr float minDb = -96.0f;
-    constexpr float dbPerStep = 0.4f;
+    // Levels travel as 16-bit hundredths of a dB above -120 dB, so even the 6 dB
+    // fine-detail zoom shows smooth lines.
+    constexpr float minDb = -120.0f;
 
-    juce::uint8 dbToByte (float db) noexcept
+    juce::uint16 dbToLevel (float db) noexcept
     {
-        const float steps = (db - minDb) / dbPerStep;
-        return (juce::uint8) juce::jlimit (0, 255, (int) std::lround (steps));
+        return (juce::uint16) juce::jlimit (0, 65535, (int) std::lround ((db - minDb) * 100.0f));
     }
 
     void writeU16 (juce::MemoryOutputStream& out, juce::uint16 v) { out.writeShort ((short) v); }
@@ -168,7 +168,7 @@ void SpectrumSender::analyse()
 
     const int maxBin = fftSize / 2;
 
-    auto fold = [&] (const std::array<float, fftSize * 2>& mags, std::array<juce::uint8, numBands>& out)
+    auto fold = [&] (const std::array<float, fftSize * 2>& mags, std::array<juce::uint16, numBands>& out)
     {
         for (int b = 0; b < numBands; ++b)
         {
@@ -179,8 +179,32 @@ void SpectrumSender::analyse()
             if (hi > lo)
             {
                 // Several bins in this band: keep the loudest so peaks stay sharp.
+                int best = lo;
                 for (int k = lo; k < hi; ++k)
-                    mag = juce::jmax (mag, mags[(size_t) k]);
+                    if (mags[(size_t) k] > mags[(size_t) best])
+                        best = k;
+
+                mag = mags[(size_t) best];
+
+                // A tone rarely sits exactly on a bin, and the window then reads it up to
+                // 1.4 dB low. Fit a parabola through the peak and its neighbours (in dB)
+                // to read the true level.
+                if (best > 1 && best < maxBin - 1)
+                {
+                    const float a = mags[(size_t) best - 1], c = mags[(size_t) best + 1];
+
+                    if (mag > 0.0f && a > 0.0f && c > 0.0f && mag >= a && mag >= c)
+                    {
+                        const float la = std::log (a), lb = std::log (mag), lc = std::log (c);
+                        const float denom = la - 2.0f * lb + lc;
+
+                        if (denom < 0.0f)
+                        {
+                            const float offset = 0.5f * (la - lc) / denom;
+                            mag = std::exp (lb - 0.25f * (la - lc) * offset);
+                        }
+                    }
+                }
             }
             else
             {
@@ -192,7 +216,7 @@ void SpectrumSender::analyse()
             }
 
             const float db = juce::Decibels::gainToDecibels (mag * windowGain, minDb - 1.0f);
-            out[(size_t) b] = dbToByte (db);
+            out[(size_t) b] = dbToLevel (db);
         }
     };
 
@@ -202,9 +226,9 @@ void SpectrumSender::analyse()
 
 void SpectrumSender::sendPacket()
 {
-    juce::MemoryOutputStream out (512);
+    juce::MemoryOutputStream out (1100);
     out.write ("DFZ1", 4);
-    out.writeByte (1);
+    out.writeByte (2);
 
     juce::uint8 flags = 0;
     const int r = role.load();
@@ -228,8 +252,8 @@ void SpectrumSender::sendPacket()
     out.writeByte ((char) nameLen);
     out.write (utf8, (size_t) nameLen);
 
-    out.write (bandsMid.data(), bandsMid.size());
-    out.write (bandsSide.data(), bandsSide.size());
+    for (auto v : bandsMid)  writeU16 (out, v);
+    for (auto v : bandsSide) writeU16 (out, v);
 
     if (socket.write ("127.0.0.1", udpPort, out.getData(), (int) out.getDataSize()) > 0)
         framesSent.fetch_add (1, std::memory_order_relaxed);

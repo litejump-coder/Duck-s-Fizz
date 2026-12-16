@@ -63,7 +63,7 @@ private:
     juce::dsp::FFT fft { fftOrder };
     std::array<float, fftSize> window {};
     std::array<float, fftSize * 2> fftMid {}, fftSide {};
-    std::array<juce::uint8, numBands> bandsMid {}, bandsSide {};
+    std::array<juce::uint16, numBands> bandsMid {}, bandsSide {};
     std::array<int, numBands + 1> bandEdges {};      // FFT bin index of each band edge
     std::array<float, numBands> bandCentreBin {};
     double edgesForRate = 0.0;

@@ -42,7 +42,7 @@ namespace
     float bandDbAt (const juce::uint8* bands, int n, double hz)
     {
         const int i = (int) std::lround (std::log (hz / 20.0) / std::log (1000.0) * (n - 1));
-        return -96.0f + 0.4f * bands[i];
+        return -120.0f + 0.01f * (float) (bands[2 * i] | (bands[2 * i + 1] << 8));
     }
 }
 
@@ -134,7 +134,9 @@ int main()
             const juce::String name (juce::CharPointer_UTF8 ((const char*) p + 25), (size_t) nameLen);
             const auto* mid = p + 25 + nameLen;
 
+            check (p[4] == 2, "protocol version 2");
             check (n == 240, "240 bands");
+            check (got == 25 + nameLen + 4 * n, "packet size matches 16-bit levels");
             check (colour == 0xffe0457b, "exact track colour passed through: " + juce::String::toHexString ((int) colour));
             check ((p[5] & 2) != 0, "colour flagged as coming from the DAW");
             check (name == "Kick drum", "track name: " + name);
@@ -142,8 +144,8 @@ int main()
             const float at1k = bandDbAt (mid, n, 1000.0);
             const float at500 = bandDbAt (mid, n, 500.0);
             const float at2k = bandDbAt (mid, n, 2000.0);
-            check (near (at1k, -6.0f, 0.8f), "1 kHz band = " + juce::String (at1k, 1) + " dB (expect -6)");
-            check (at500 < -60.0f && at2k < -60.0f, "an octave away it is below -60 dB (sharp): 500 Hz "
+            check (near (at1k, -6.02f, 0.25f), "1 kHz band = " + juce::String (at1k, 2) + " dB (expect -6.02; 1 kHz sits between FFT bins)");
+            check (at500 < -80.0f && at2k < -80.0f, "an octave away it is below -80 dB (sharp): 500 Hz "
                        + juce::String (at500, 1) + ", 2 kHz " + juce::String (at2k, 1));
         }
     }

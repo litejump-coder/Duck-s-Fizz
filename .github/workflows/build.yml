@@ -22,8 +22,54 @@ jobs:
         shell: bash
         run: ./build/DucksFizzTests_artefacts/Release/DucksFizzTests.exe
 
-      - name: Upload VST3
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: DucksFizzTap-VST3-Windows
+          name: plugin
           path: build/DucksFizzTap_artefacts/Release/VST3/
+
+  overlay:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S overlay -B build -A x64
+
+      - name: Build overlay
+        run: cmake --build build --config Release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: overlay
+          path: |
+            build/Release/DucksFizzOverlay.exe
+            build/Release/openvr_api.dll
+            build/openvr/LICENSE
+
+  package:
+    needs: [plugin, overlay]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: parts
+
+      - name: Put the download together
+        run: |
+          set -e
+          mkdir -p "DucksFizz"
+          cp -r "parts/plugin/Ducks Fizz Tap.vst3" "DucksFizz/"
+          cp parts/overlay/Release/DucksFizzOverlay.exe parts/overlay/Release/openvr_api.dll "DucksFizz/"
+          cp package/*.bat "DucksFizz/"
+          cp docs/setup.md "DucksFizz/How to set up.md"
+          mkdir -p "DucksFizz/licences"
+          cp parts/overlay/openvr/LICENSE "DucksFizz/licences/OpenVR LICENSE.txt"
+          cp overlay/assets/OFL.txt "DucksFizz/licences/Atkinson Hyperlegible font OFL.txt"
+          ls -R DucksFizz
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DucksFizz-Windows
+          path: DucksFizz/
