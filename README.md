@@ -31,3 +31,14 @@ Concept stage. Hardware design, plugin and protocol to follow in this repository
 ## Licence
 
 All rights reserved for now. A licence will be chosen before code or hardware files are published.
+
+## Update: 16 December 2026, VR companion
+
+Alongside the physical display, Duck's Fizz now also has a companion view for VR headsets (PC VR, including Meta Quest and Pico through Virtual Desktop). It floats over whatever else is running in the headset.
+
+- Every Cubase track gets its own line in that track's exact Cubase colour, with a short peak hold. The Stereo Out has a mastering meter.
+- The EQ is shown as a 3D box. Each track has its own parallel lane, so from the front it looks like a normal EQ and from the side you can see every track separately. Other views put stereo width or recent time in the depth.
+- It's also a working EQ. You can grab a point on a track's curve in 3D and move it to change that track's EQ in Cubase.
+- "The carve": the sound before and after the EQ is drawn together, and the space between them is lit cool where you've cut and warm where you've boosted. It stretches back over the last few seconds, so you can see the shape of your EQ moves over time.
+
+The physical volumetric display is still the main goal. The software is private and not published here.
